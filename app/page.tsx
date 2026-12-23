@@ -5,7 +5,7 @@ import ReactFlowCanvas from "@/components/react-flow-canvas/react-flow-canvas"
 
 export default function Home() {
   return (
-    <main className="w-screen h-screen">
+    <main className="w-full h-dvh">
      <ReactFlowCanvas nodeTypes={nodeTypes} />
     </main>
   )
