@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-/** Below Tailwind's `md` breakpoint; keep in sync with the `md:` classes on the nodes. */
-export const MOBILE_QUERY = "(width < 48rem)";
+/** Phones and tablets (below Tailwind's `lg`) get the compact flow. */
+export const COMPACT_QUERY = "(width < 64rem)";
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 export function useMediaQuery(query: string) {

@@ -126,3 +126,7 @@
     transition: none !important;
   }
 }
+
+/* Detail sheet (phones and tablets) */
+.sheet { box-shadow: 0 -12px 40px rgb(0 0 0 / 0.18); }
+.sheet::backdrop { background: rgb(0 0 0 / 0.35); }

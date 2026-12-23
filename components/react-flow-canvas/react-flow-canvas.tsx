@@ -8,7 +8,6 @@ import {
     NodeChange,
     EdgeChange,
     Connection,
-    type CoordinateExtent,
     type Edge,
     type Node,
     type NodeMouseHandler,
@@ -24,45 +23,33 @@ import '@xyflow/react/dist/style.css';
 import { DepthBackground } from "./depth-background"
 import { GrowEdge } from "./grow-edge"
 import { desktopNodes, desktopEdges, mobileNodes, mobileEdges } from "@/components/nodes/home-nodes/home-nodes-config"
+import { DetailSheet } from "@/components/nodes/home-nodes/home-nodes"
 import { DebugContext } from '@/components/nodes/home-nodes/debug-context'
 import { saveNodeCoordinates } from "@/app/actions"
 import { FaGithub } from "react-icons/fa"
 import { isOnCanvasEditingAllowed } from "@/static/constant-vals";
-import { MOBILE_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from "@/hooks/use-media-query";
+import { COMPACT_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from "@/hooks/use-media-query";
 
-// Phone layout: one column, locked horizontally so vertical swipes don't drift.
-const MOBILE_COLUMN = 327;
-const MOBILE_GUTTER = 24;
-const mobileBottom = Math.max(...mobileNodes.map((n) => n.position.y)) + 400;
-const mobileExtent: CoordinateExtent = [
-  [-MOBILE_GUTTER, -MOBILE_GUTTER],
-  [MOBILE_COLUMN + MOBILE_GUTTER, mobileBottom],
-];
-const mobileZoom = () => Math.min(1.25, window.innerWidth / (MOBILE_COLUMN + MOBILE_GUTTER * 2));
+// Phones and tablets: leave room for the nav under the flow.
+const COMPACT_PADDING = { top: "12px", left: "12px", right: "12px", bottom: "76px" } as const;
 
 const edgeTypes = { grow: GrowEdge };
 
 const navButtonClass = "relative flex items-center justify-center h-9 first:rounded-l-[11px] last:rounded-r-[11px] text-black hover:bg-black hover:text-white focus-visible:z-10 transition-colors duration-150";
 
-function Flow({ nodeTypes, isMobile }: { nodeTypes: NodeTypes; isMobile: boolean }) {
+function Flow({ nodeTypes, isCompact }: { nodeTypes: NodeTypes; isCompact: boolean }) {
   const { showCoordinates, setShowCoordinates } = useContext(DebugContext);
-  const { fitView, setCenter, setViewport } = useReactFlow();
+  const { fitView, setCenter } = useReactFlow();
   const prefersReducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const cameraDuration = prefersReducedMotion ? 0 : 800;
-  const [nodes, setNodes] = useState<Node[]>(isMobile ? mobileNodes : desktopNodes)
-  const [edges, setEdges] = useState<Edge[]>(isMobile ? mobileEdges : desktopEdges)
+  const [nodes, setNodes] = useState<Node[]>(isCompact ? mobileNodes : desktopNodes)
+  const [edges, setEdges] = useState<Edge[]>(isCompact ? mobileEdges : desktopEdges)
   const [isSaving, setIsSaving] = useState(false);
-
-  // Phones scroll a column, so "home" is its top; elsewhere it is the whole graph.
-  const showOnMobile = useCallback((y: number) => {
-    const zoom = mobileZoom();
-    setViewport({ x: (window.innerWidth - MOBILE_COLUMN * zoom) / 2, y: (MOBILE_GUTTER - y) * zoom, zoom }, { duration: cameraDuration });
-  }, [setViewport, cameraDuration]);
+  const [openNode, setOpenNode] = useState<Node | null>(null);
 
   const showHome = useCallback(() => {
-    if (isMobile) showOnMobile(0);
-    else fitView({ duration: cameraDuration, padding: 0.08 });
-  }, [isMobile, showOnMobile, fitView, cameraDuration]);
+    fitView({ duration: cameraDuration, padding: isCompact ? COMPACT_PADDING : 0.08, maxZoom: isCompact ? 1.2 : undefined });
+  }, [isCompact, fitView, cameraDuration]);
 
   useEffect(() => {
     const timer = setTimeout(showHome, 100);
@@ -70,21 +57,24 @@ function Flow({ nodeTypes, isMobile }: { nodeTypes: NodeTypes; isMobile: boolean
   }, [showHome]);
 
   const onNodeClick = useCallback<NodeMouseHandler>((_event, node) => {
-    if (isMobile) return; // cards already fill the screen; a tap shouldn't move the reader
+    if (isCompact) {
+      if (node.type === "job" || node.type === "projectCompact") setOpenNode(node);
+      return;
+    }
     const x = node.position.x + (node.measured?.width ?? 0) / 2;
     const y = node.position.y + (node.measured?.height ?? 0) / 2;
     setCenter(x, y, { zoom: 1.2, duration: cameraDuration });
-  }, [isMobile, setCenter, cameraDuration]);
+  }, [isCompact, setCenter, cameraDuration]);
 
   const onPaneClick = useCallback(() => {
-    if (!isMobile) showHome();
-  }, [isMobile, showHome]);
+    if (!isCompact) showHome();
+  }, [isCompact, showHome]);
 
   const onSavePositions = useCallback(async () => {
     setIsSaving(true);
     try {
       const positions = nodes.map(n => ({ id: n.id, x: n.position.x, y: n.position.y }));
-      await saveNodeCoordinates(positions, isMobile ? 'mobile' : 'desktop');
+      await saveNodeCoordinates(positions, isCompact ? 'mobile' : 'desktop');
       alert('✅ Positions saved to source code!');
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
@@ -92,17 +82,16 @@ function Flow({ nodeTypes, isMobile }: { nodeTypes: NodeTypes; isMobile: boolean
     } finally {
       setIsSaving(false);
     }
-  }, [nodes, isMobile]);
+  }, [nodes, isCompact]);
 
   // Focus camera on a specific node by id
   const focusNode = useCallback((id: string) => {
     const node = nodes.find(n => n.id === id);
     if (!node) return;
-    if (isMobile) return showOnMobile(node.position.y - (id === 'git' ? 36 : 0)); // clear the GitHub pill
     const x = node.position.x + (node.measured?.width ?? 300) / 2;
     const y = node.position.y + (node.measured?.height ?? 200) / 2;
-    setCenter(x, y, { zoom: 1.3, duration: cameraDuration });
-  }, [nodes, isMobile, showOnMobile, setCenter, cameraDuration]);
+    setCenter(x, y, { zoom: isCompact ? 1.1 : 1.3, duration: cameraDuration });
+  }, [nodes, isCompact, setCenter, cameraDuration]);
 
   const onNodesChange = useCallback(
     (changes: NodeChange<Node>[]) =>
@@ -139,9 +128,8 @@ function Flow({ nodeTypes, isMobile }: { nodeTypes: NodeTypes; isMobile: boolean
         nodesConnectable={isOnCanvasEditingAllowed}
         edgesFocusable={isOnCanvasEditingAllowed}
         deleteKeyCode={isOnCanvasEditingAllowed ? undefined : null}
-        translateExtent={isMobile ? mobileExtent : undefined}
-        fitView={!isMobile}
-        minZoom={isMobile ? 0.5 : 0.1}
+        fitView={!isCompact}
+        minZoom={isCompact ? 0.4 : 0.1}
         maxZoom={5}
         fitViewOptions={{
           padding: 0.08,
@@ -150,7 +138,8 @@ function Flow({ nodeTypes, isMobile }: { nodeTypes: NodeTypes; isMobile: boolean
         proOptions={{ hideAttribution: true }}
       >
         <DepthBackground />
-        <Controls showFitView={!isMobile} showInteractive={isOnCanvasEditingAllowed} className="float! rounded-xl! overflow-hidden bg-white! text-black!" />
+        {/* Touch screens pinch to zoom. */}
+        {!isCompact && <Controls showInteractive={isOnCanvasEditingAllowed} className="float! rounded-xl! overflow-hidden bg-white! text-black!" />}
 
         {/* ── Nav Widget — always visible ── */}
         <Panel position="bottom-right" className="mb-6 mr-4">
@@ -160,7 +149,7 @@ function Flow({ nodeTypes, isMobile }: { nodeTypes: NodeTypes; isMobile: boolean
             className="flex items-center bg-white float rounded-xl!"
           >
 
-            {isMobile && (
+            {isCompact && (
               <button
                 onClick={showHome}
                 aria-label="Me, back to intro"
@@ -235,19 +224,20 @@ function Flow({ nodeTypes, isMobile }: { nodeTypes: NodeTypes; isMobile: boolean
             )}
           </Panel>
         )}
+        {openNode && <DetailSheet node={openNode} onClose={() => setOpenNode(null)} />}
       </ReactFlow>
   )
 }
 
 export default function ReactFlowCanvas({ nodeTypes }: { nodeTypes: NodeTypes }) {
   const [showCoordinates, setShowCoordinates] = useState(false);
-  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const isCompact = useMediaQuery(COMPACT_QUERY);
 
   return (
     <DebugContext.Provider value={{ showCoordinates, setShowCoordinates }}>
       {/* Keyed so crossing the breakpoint starts from that layout's own nodes and viewport. */}
-      <ReactFlowProvider key={isMobile ? "mobile" : "desktop"}>
-          <Flow nodeTypes={nodeTypes} isMobile={isMobile} />
+      <ReactFlowProvider key={isCompact ? "compact" : "desktop"}>
+          <Flow nodeTypes={nodeTypes} isCompact={isCompact} />
       </ReactFlowProvider>
     </DebugContext.Provider>
   )

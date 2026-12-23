@@ -129,64 +129,64 @@ export const desktopEdges: Edge[] = [
   { id: "5-git", source: "5", sourceHandle: "out", target: "git", targetHandle: "in", type: "grow", data: { step: 1 } },
 ];
 
-// Single 327px column: fits a 375px phone at 100% zoom with 24px gutters.
+// Phones and tablets: socials above the intro; projects and experience in a column each below it.
 export const mobileNodes: Node[] = [
   {
     id: "1",
-    type: "introduction",
+    type: "introCompact",
     position: { x: 0, y: 0 },
     data: nodeData.intro,
   },
   {
     id: "twitter",
     type: "twitter",
-    position: { x: 91, y: 477 },
+    position: { x: 0, y: -150 },
     data: {},
   },
   {
-    id: "git",
-    type: "github",
-    position: { x: 0, y: 611 },
-    data: nodeData.github,
-  },
-  {
     id: "e3",
-    type: "experience",
-    position: { x: 0, y: 863 },
+    type: "job",
+    position: { x: 210, y: 330 },
     data: nodeData.exp3,
   },
   {
     id: "e1",
-    type: "experience",
-    position: { x: 0, y: 1362 },
+    type: "job",
+    position: { x: 210, y: 445 },
     data: nodeData.exp1,
   },
   {
     id: "e2",
-    type: "experience",
-    position: { x: 0, y: 2159 },
+    type: "job",
+    position: { x: 210, y: 560 },
     data: nodeData.exp2,
   },
   {
     id: "4",
-    type: "project",
-    position: { x: 0, y: 2884 },
+    type: "projectCompact",
+    position: { x: 0, y: 330 },
     data: nodeData.proj1,
   },
   {
     id: "5",
-    type: "project",
-    position: { x: 87, y: 3190 },
+    type: "projectCompact",
+    position: { x: 0, y: 535 },
     data: nodeData.proj2,
+  },
+  {
+    id: "git",
+    type: "github",
+    position: { x: 230, y: -236 },
+    data: nodeData.github,
   },
 ];
 
 export const mobileEdges: Edge[] = [
-  { id: "1-twitter", source: "1", sourceHandle: "next", target: "twitter", targetHandle: "prev", type: "grow", data: { step: 0 } },
-  { id: "twitter-git", source: "twitter", sourceHandle: "next", target: "git", targetHandle: "prev", type: "grow", data: { step: 1 } },
-  { id: "git-e3", source: "git", sourceHandle: "next", target: "e3", targetHandle: "prev", type: "grow", data: { step: 2, live: true } },
-  { id: "e3-e1", source: "e3", sourceHandle: "next", target: "e1", targetHandle: "prev", type: "grow", data: { step: 3 } },
-  { id: "e1-e2", source: "e1", sourceHandle: "next", target: "e2", targetHandle: "prev", type: "grow", data: { step: 4 } },
-  { id: "e2-4", source: "e2", sourceHandle: "next", target: "4", targetHandle: "prev", type: "grow", data: { step: 5 } },
-  { id: "4-5", source: "4", sourceHandle: "next", target: "5", targetHandle: "prev", type: "grow", data: { step: 6 } },
+  { id: "1-twitter", source: "1", sourceHandle: "x", target: "twitter", targetHandle: "under", type: "grow", data: { step: 0 } },
+  { id: "1-git", source: "1", sourceHandle: "github", target: "git", targetHandle: "under", type: "grow", data: { step: 0 } },
+  { id: "1-4", source: "1", sourceHandle: "projects", target: "4", targetHandle: "prev", type: "grow", data: { step: 0 } },
+  { id: "4-5", source: "4", sourceHandle: "wave-next", target: "5", targetHandle: "wave-prev", type: "grow", data: { step: 1 } },
+  { id: "1-e3", source: "1", sourceHandle: "experience", target: "e3", targetHandle: "prev", type: "grow", data: { step: 0, live: true } },
+  { id: "e3-e1", source: "e3", sourceHandle: "next", target: "e1", targetHandle: "prev", type: "grow", data: { step: 1 } },
+  { id: "e1-e2", source: "e1", sourceHandle: "next", target: "e2", targetHandle: "prev", type: "grow", data: { step: 2 } },
 ];
