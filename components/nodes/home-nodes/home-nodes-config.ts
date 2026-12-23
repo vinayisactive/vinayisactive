@@ -43,7 +43,9 @@ export const nodeData = {
     details: [
       "Working on logistics platform features by processing third-party telematics data and implementing business logic for trip route visualization, stop detection, fuel events, and trip cost breakdowns",
       "Implemented a payroll module that syncs with trips to automate payroll calculations",
-      "Designed analytics dashboards for mileage trends, ownership costs, and fleet performance metrics."
+      "Designed analytics dashboards for mileage trends, ownership costs, and fleet performance metrics.",
+      "Building ERP systems and integrating them with other software, including other ERPs.",
+      "Building AI workflows and automations into the platform."
     ],
     media: bracketsLogo
   },
