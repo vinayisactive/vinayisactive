@@ -6,7 +6,8 @@ import pfp from '@/public/pfp.jpeg'
 import Link from "next/link"
 import { GitHubCalendar } from "react-github-calendar"
 import { FaGithub } from "react-icons/fa"
-import { useEffect, useId, useRef, useState } from "react"
+import { cloneElement, useEffect, useId, useRef, useState } from "react"
+import { ActivityTimeline, useActiveDays } from "./github-activity"
 import { COMPACT_QUERY, useMediaQuery } from "@/hooks/use-media-query"
 
 type ExperienceNodeData = {
@@ -189,10 +190,12 @@ const COMPACT_CALENDAR_DAYS = 9 * 7;
 function GithubNode({ data }: NodeProps<GithubFlowNode>) {
   // A full year is ~1000px wide; phones and tablets get the most recent weeks that fit their column.
   const isCompact = useMediaQuery(COMPACT_QUERY);
+  const activeDays = useActiveDays(data.username);
+  const [hoveredDate, setHoveredDate] = useState<string | null>(null);
 
   return (
     // On compact screens the pill sits inside the node, so fitting the view never crops it.
-    <div className={`relative ${isCompact ? "pt-9" : ""}`}>
+    <div className={`relative ${isCompact ? "pt-9" : "flex items-start"}`}>
 
       {/* Floating GitHub pill label above the card — clickable */}
       <a
@@ -214,9 +217,15 @@ function GithubNode({ data }: NodeProps<GithubFlowNode>) {
            fontSize={isCompact ? 11 : 14}
            showTotalCount={false}
            showColorLegend={false}
+           // Pointing at a day in the timeline lets the rest of the graph fade back, leaving its square.
+           renderBlock={(block, day) => cloneElement(block, {
+             style: { ...block.props.style, opacity: hoveredDate && hoveredDate !== day.date ? 0.25 : 1, transition: "opacity 250ms ease" },
+           })}
         />
         <Ports />
       </div>
+      {/* Desktop only for now: compact screens have no room beside the card. */}
+      {!isCompact && <ActivityTimeline days={activeDays} onHover={setHoveredDate} />}
     </div>
   )
 }

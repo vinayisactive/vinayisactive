@@ -96,6 +96,13 @@
 @keyframes fade {
   from { opacity: 0; }
 }
+/* GitHub commits falling out of their card, landing with a small bounce. */
+.drop {
+  animation: drop 650ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+@keyframes drop {
+  from { opacity: 0; transform: translateY(-48px) scale(0.9); }
+}
 /* The live line: a glow that drifts through slowly and is fully out of view when it loops. */
 .live-light {
   stroke: #34c77b;

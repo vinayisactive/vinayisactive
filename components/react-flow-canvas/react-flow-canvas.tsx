@@ -62,7 +62,8 @@ function Flow({ nodeTypes, isCompact }: { nodeTypes: NodeTypes; isCompact: boole
     }
     const x = node.position.x + (node.measured?.width ?? 0) / 2;
     const y = node.position.y + (node.measured?.height ?? 0) / 2;
-    setCenter(x, y, { zoom: 1.2, duration: cameraDuration });
+    const zoom = Math.min(1.2, (window.innerWidth - 48) / (node.measured?.width ?? 1)); // wide cards must still fit
+    setCenter(x, y, { zoom, duration: cameraDuration });
   }, [isCompact, setCenter, cameraDuration]);
 
   const onPaneClick = useCallback(() => {
@@ -75,7 +76,8 @@ function Flow({ nodeTypes, isCompact }: { nodeTypes: NodeTypes; isCompact: boole
     if (!node) return;
     const x = node.position.x + (node.measured?.width ?? 300) / 2;
     const y = node.position.y + (node.measured?.height ?? 200) / 2;
-    setCenter(x, y, { zoom: isCompact ? 1.1 : 1.3, duration: cameraDuration });
+    const zoom = Math.min(isCompact ? 1.1 : 1.3, (window.innerWidth - 48) / (node.measured?.width ?? 300));
+    setCenter(x, y, { zoom, duration: cameraDuration });
   }, [nodes, isCompact, setCenter, cameraDuration]);
 
   return (
