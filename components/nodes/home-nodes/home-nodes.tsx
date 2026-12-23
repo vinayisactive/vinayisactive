@@ -1,19 +1,20 @@
 "use client"
 
-import { Handle, NodeTypes, Position, type Node, type NodeProps } from "@xyflow/react"
+import { Handle, NodeTypes, Position, type HandleProps, type Node, type NodeProps } from "@xyflow/react"
 import Image, { type StaticImageData } from "next/image"
 import pfp from '@/public/pfp.jpeg'
 import Link from "next/link"
 import { GitHubCalendar } from "react-github-calendar"
-import { FaGithub, FaLinkedin, FaTwitter, FaEnvelope } from "react-icons/fa"
-import { useState } from "react"
+import { FaGithub } from "react-icons/fa"
+import { useId, useState } from "react"
+import { MOBILE_QUERY, useMediaQuery } from "@/hooks/use-media-query"
 import { useDebug } from "./debug-context"
 
 type IntroductionNodeData = { label: string };
-type TimeNodeData = { period: string };
 type ExperienceNodeData = {
   company: string;
   role: string;
+  period: string;
   details: string[];
   media: string | StaticImageData | null;
 };
@@ -27,10 +28,8 @@ type ProjectNodeData = {
 type GithubNodeData = { username: string };
 
 type IntroductionFlowNode = Node<IntroductionNodeData, "introduction">;
-type TimeFlowNode = Node<TimeNodeData, "time">;
 type ExperienceFlowNode = Node<ExperienceNodeData, "experience">;
 type ProjectFlowNode = Node<ProjectNodeData, "project">;
-type SocialFlowNode = Node<Record<string, never>, "social">;
 type TwitterFlowNode = Node<Record<string, never>, "twitter">;
 type GithubFlowNode = Node<GithubNodeData, "github">;
 
@@ -44,28 +43,37 @@ function CoordinateBadge({ x, y }: { x?: number, y?: number }) {
   )
 }
 
+/** An invisible connection point, set just inside the card so lines meet its edge. */
+function Port({ className = "", ...props }: Pick<HandleProps, "id" | "type" | "position" | "className">) {
+  return <Handle {...props} className={`port ${className}`} />;
+}
+
+/**
+ * Every card takes connections the same way: in on the left, out on the right (desktop),
+ * or top to bottom (phones, set off-centre so stacked cards still connect with a curve).
+ */
+function Ports() {
+  return (
+    <>
+      <Port id="in" type="target" position={Position.Left} />
+      <Port id="out" type="source" position={Position.Right} />
+      <Port id="prev" type="target" position={Position.Top} className="left-[30%]!" />
+      <Port id="next" type="source" position={Position.Bottom} className="left-[70%]!" />
+    </>
+  );
+}
+
 function IntroductionNode({ positionAbsoluteX, positionAbsoluteY }: NodeProps<IntroductionFlowNode>) {
   return (
-    <div className="group relative">
+    <div className="relative">
       <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
-      <div className="absolute inset-0 bg-black translate-x-2 translate-y-2 transition-transform duration-300 group-hover:translate-x-3 group-hover:translate-y-3" />
-
-      <div className="relative bg-white border-2 border-black overflow-hidden flex flex-col" style={{ width: '580px' }}>
-
-        {/* Title bar — 3 dots only, no text */}
-        <div className="h-8 border-b-2 border-black bg-stone-100 flex items-center px-4 select-none shrink-0">
-          <div className="flex gap-2">
-            <div className="w-3 h-3 rounded-full bg-red-500 border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]" />
-            <div className="w-3 h-3 rounded-full bg-amber-400 border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]" />
-            <div className="w-3 h-3 rounded-full bg-green-500 border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]" />
-          </div>
-        </div>
+      <div className="relative bg-white float float-lift overflow-hidden flex flex-col w-[327px] md:w-[580px]">
 
         {/* Content */}
-        <div className="flex">
+        <div className="flex flex-col md:flex-row">
 
           {/* Left: text */}
-          <div className="flex-1 flex flex-col justify-center p-8 gap-3">
+          <div className="flex-1 flex flex-col justify-center p-5 md:p-8 gap-3">
             <h1 className="font-mono text-lg font-black text-black leading-snug">
               I&apos;m Vinay Chaudhary, Backend Engineer &amp; Systems Thinker.
             </h1>
@@ -75,146 +83,90 @@ function IntroductionNode({ positionAbsoluteX, positionAbsoluteY }: NodeProps<In
           </div>
 
           {/* Right: photo 30% */}
-          <div className="border-l-2 border-black shrink-0" style={{ width: '30%' }}>
-            <div className="relative w-full h-full" style={{ minHeight: '200px' }}>
-              <Image src={pfp} alt="Vinay" fill className="object-cover object-center" />
+          <div className="shrink-0 md:w-[30%]">
+            <div className="relative w-full h-full min-h-[200px]">
+              <Image src={pfp} alt="Vinay" fill loading="eager" sizes="(width < 48rem) 327px, 174px" className="object-cover object-center" />
             </div>
           </div>
 
         </div>
-
-        <Handle id="projects" type="source" position={Position.Bottom} className="!opacity-0 !w-4 !h-4"/>
-        <Handle id="projects-right" type="source" position={Position.Right} className="!opacity-0 !w-4 !h-4"/>
-        <Handle id="experience" type="source" position={Position.Right} className="!opacity-0 !w-4 !h-4"/>
-        <Handle id="experience-left" type="source" position={Position.Left} className="!opacity-0 !w-4 !h-4"/>
-        <Handle id="github" type="source" position={Position.Top} className="!opacity-0 !w-4 !h-4"/>
       </div>
-    </div>
-  )
-}
-
-function TimeNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<TimeFlowNode>) {
-  return (
-    <div className="relative bg-white border-2 border-black px-3 py-2 font-mono text-xs font-bold text-black z-10 rounded-xl flex gap-2 justify-center items-center w-[180px] text-center">
-      <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
-      {data.period}
-
-      {
-        data.period.includes("Now") && (
-            <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-            </span>
-        )
-      }
-      <Handle type="target" position={Position.Left} id="left" className="!opacity-0 !w-3 !h-3" />
-      <Handle type="source" position={Position.Right} id="right" className="!opacity-0 !w-3 !h-3" />
-      <Handle type="source" position={Position.Top} id="top" className="!opacity-0 !w-3 !h-3" />
-      <Handle type="source" position={Position.Bottom} id="bottom" className="!opacity-0 !w-3 !h-3" />
+      <Ports />
     </div>
   )
 }
 
 function ExperienceNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<ExperienceFlowNode>) {
   return (
-    <div className="relative w-[600px] md:w-[600px] bg-white border-2 border-black p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] transition-all duration-200">
+    <div className="relative w-[327px] md:w-[480px] bg-white float float-lift p-4 md:p-6">
       <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
       <div className="flex justify-start items-center gap-4">
         {data.media && (
            // eslint-disable-next-line @next/next/no-img-element
-           <img src={typeof data.media === 'string' ? data.media : data.media.src} alt={`${data.company} logo`} width={80} height={50} className="object-contain mb-4" />
+           <img src={typeof data.media === 'string' ? data.media : data.media.src} alt={`${data.company} logo`} width={80} height={50} className="object-contain mb-4 rounded-lg" />
           )}
 
-        <div className="flex flex-col mb-4 border-b-2 border-black pb-3 w-full">
+        <div className="flex flex-col mb-4 border-b border-(--hairline) pb-3 w-full">
             <h3 className="text-2xl font-black text-black uppercase tracking-tight leading-none">{data.company}</h3>
-            <p className="text-sm font-mono text-black font-bold mt-2">{data.role}</p>
+            <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm mt-2">
+              <span className="font-mono text-black font-bold">{data.role}</span>
+              <span className="flex items-center gap-1.5 text-gray-500 tabular-nums">
+                {data.period.endsWith("Now") && <span className="h-2 w-2 rounded-full bg-green-500" />}
+                {data.period}
+              </span>
+            </p>
          </div>
       </div>
 
       <ul className="space-y-3">
         {data.details.map((detail, idx) => (
           <li key={idx} className="flex items-start gap-3">
-            <div className="mt-1.5 w-2 h-2 bg-black shrink-0" />
+            <div className="mt-1.5 w-1.5 h-1.5 rounded-full bg-neutral-400 shrink-0" />
             <span className=" text-black leading-snug">{detail}</span>
           </li>
         ))}
       </ul> 
 
-      <Handle type="target" position={Position.Left} id="left" className="!opacity-0 !w-3 !h-3" />
-      <Handle type="target" position={Position.Top} id="top" className="!opacity-0 !w-3 !h-3" />
-      <Handle type="target" position={Position.Bottom} id="bottom" className="!opacity-0 !w-3 !h-3" />
+      <Ports />
     </div>
   )
 }
 
 function ProjectNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<ProjectFlowNode>) {
   const [isDescriptionVisible, setIsDescriptionVisible] = useState(false);
-  
-  return (
-    <div className="relative w-60 bg-white border-2 border-black p-3 pb-8  transition-transform shadow-lg group">
-      <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
-      <div className="relative w-full h-32 bg-neutral-100 border group-hover:border-2 border-black flex items-center justify-center overflow-hidden mb-3">
-        <Image src={data.media} fill alt="" objectFit="cover" />
-        <div className=" absolute top-0 left-0 bg-gray-400/05 w-full h-full group-hover:flex flex-col gap-2 group-hover: backdrop-blur-xs hidden justify-center items-center">
-            <Link href={data.link} target="_blank" className="text-sm font-mono bg-white px-2 py-1 border border-black cursor-pointer">
-              Live Preview 
-            </Link>
+  const descriptionId = useId();
+  const actionClass = "text-xs font-mono font-bold text-black bg-white px-2.5 py-1 rounded-lg border border-black/15 cursor-pointer hover:bg-black hover:text-white transition-colors duration-150";
 
-            <button 
-              onClick={() => setIsDescriptionVisible(!isDescriptionVisible)}
-              className="text-sm font-mono bg-white px-2 py-1 border border-black cursor-pointer"
-            >
-              Show Description
-            </button>
-        </div>
+  return (
+    <div className="relative w-60 bg-white float float-lift p-3">
+      <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
+      <div id={descriptionId} className="relative w-full h-32 bg-neutral-100 rounded-lg border border-(--hairline) overflow-hidden mb-3">
+        {isDescriptionVisible ? (
+          <p className="p-2 text-sm leading-snug text-black">{data.description}</p>
+        ) : (
+          <Image src={data.media} fill sizes="240px" alt="" className="object-cover" />
+        )}
       </div>
       <h4 className="font-mono text-lg leading-none text-black">{data.title}</h4>
-      <span className="text-xs font-mono text-white bg-blue-400 px-1">{data.tag}</span>
+      <span className="text-xs font-mono text-white bg-blue-700 px-1.5 py-0.5 rounded">{data.tag}</span>
 
-      {isDescriptionVisible && (
-        <div className="absolute top-0 left-0 bg-white w-full h-full p-4 flex flex-col justify-between z-20">
-          <div>
-             {data.description}
-          </div>
+      <div className="flex gap-2 mt-2">
+        <Link href={data.link} target="_blank" aria-label={`Live preview of ${data.title}`} className={actionClass}>
+          Live
+        </Link>
+        <button
+          type="button"
+          onClick={() => setIsDescriptionVisible((visible) => !visible)}
+          aria-expanded={isDescriptionVisible}
+          aria-controls={descriptionId}
+          aria-label={`About ${data.title}`}
+          className={actionClass}
+        >
+          About
+        </button>
+      </div>
 
-            <button 
-              onClick={() => setIsDescriptionVisible(false)}
-              className="text-sm font-mono bg-white px-2 py-1 border border-black cursor-pointer mt-2"
-            >
-              Hide Description
-            </button>
-        </div>
-      )}
-
-      <Handle type="target" position={Position.Top} className="!opacity-0 !border-none" />
-    </div>
-  )
-}
-
-function SocialNode({ positionAbsoluteX, positionAbsoluteY }: NodeProps<SocialFlowNode>) {
-  return (
-    <div className="relative group">
-      <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
-       <div className="absolute inset-0 bg-black rounded-tr-2xl rounded-br-2xl translate-x-2 translate-y-2" />
-       
-       <div className="relative bg-white border-2 border-black p-4 flex gap-6 items-center rounded-tr-2xl rounded-br-2xl rounded-tl-none rounded-bl-none">
-          <div className="absolute left-0 top-0 bottom-0 w-1 bg-black" />
-          
-          <Link href="https://github.com" target="_blank" className="text-black hover:text-gray-600 hover:scale-110 transition-transform">
-            <FaGithub size={24} />
-          </Link>
-          <Link href="https://linkedin.com" target="_blank" className="text-blue-700 hover:text-blue-800 hover:scale-110 transition-transform">
-            <FaLinkedin size={24} />
-          </Link>
-          <Link href="https://twitter.com" target="_blank" className="text-sky-500 hover:text-sky-600 hover:scale-110 transition-transform">
-            <FaTwitter size={24} />
-          </Link>
-          <Link href="mailto:email@example.com" className="text-red-500 hover:text-red-600 hover:scale-110 transition-transform">
-            <FaEnvelope size={24} />
-          </Link>
-
-          <Handle type="target" position={Position.Top} className="bg-black! w-3! h-3! border-none!" />
-       </div>
+      <Ports />
     </div>
   )
 }
@@ -227,7 +179,7 @@ function TwitterNode({ positionAbsoluteX, positionAbsoluteY }: NodeProps<Twitter
         href="https://x.com/vinayisactive"
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center gap-2 bg-black text-white border-2 border-black px-4 py-2 font-mono text-xs font-bold shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)] hover:-translate-y-0.5 hover:-translate-x-0.5 transition-all duration-150"
+        className="flex items-center gap-2 bg-black text-white float-low px-4 py-2 font-mono text-xs font-bold hover:-translate-y-0.5 transition-all duration-150"
       >
         {/* X logo */}
         <svg width="13" height="13" viewBox="0 0 1200 1227" fill="white" xmlns="http://www.w3.org/2000/svg">
@@ -235,12 +187,17 @@ function TwitterNode({ positionAbsoluteX, positionAbsoluteY }: NodeProps<Twitter
         </svg>
         <span>@vinayisactive</span>
       </a>
-      <Handle type="target" position={Position.Top} className="!opacity-0 !w-3 !h-3" />
+      <Ports />
     </div>
   )
 }
 
+const MOBILE_CALENDAR_DAYS = 15 * 7;
+
 function GithubNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<GithubFlowNode>) {
+  // A full year is ~1000px wide; phones get the most recent weeks that fit the card.
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+
   return (
     <div className="relative">
       <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
@@ -250,24 +207,22 @@ function GithubNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<Gi
         href="https://github.com/vinayisactive"
         target="_blank"
         rel="noopener noreferrer"
-        className="absolute -top-9 left-0 flex items-center gap-1.5 bg-black text-white border-2 border-black px-3 py-1 font-mono text-xs font-bold z-10 hover:-translate-y-0.5 hover:-translate-x-0.5 transition-all duration-150"
+        className="absolute -top-9 left-0 flex items-center gap-1.5 bg-black text-white float-low px-3 py-1 font-mono text-xs font-bold z-10 hover:-translate-y-0.5 transition-all duration-150"
       >
         <FaGithub size={13} />
         <span>GitHub</span>
       </a>
-      {/* Connecting line from pill to card */}
-      <div className="absolute -top-[10px] left-[22px] w-0.5 h-[10px] bg-black" />
-
-      <div className="relative bg-white border-2 border-black p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] transition-all duration-200 w-fit">
+      <div className="relative bg-white float float-lift p-4 md:p-6 w-[327px] md:w-fit">
         <GitHubCalendar
            username={data.username}
+           transformData={isMobile ? (days) => days.slice(-MOBILE_CALENDAR_DAYS) : undefined}
            colorScheme="light"
            blockMargin={4}
            blockSize={14}
            showTotalCount={false}
            showColorLegend={false}
         />
-        <Handle id="bottom" type="target" position={Position.Bottom} className="!opacity-0 !w-4 !h-4" />
+        <Ports />
       </div>
     </div>
   )
@@ -275,20 +230,16 @@ function GithubNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<Gi
 
 const nodeTypes: NodeTypes = {
   introduction: IntroductionNode,
-  time: TimeNode,
   experience: ExperienceNode,
   project: ProjectNode,
-  social: SocialNode,
   github: GithubNode,
   twitter: TwitterNode,
 }
 
 export {
     IntroductionNode, 
-    TimeNode, 
     ExperienceNode, 
     ProjectNode,
-    SocialNode,
     GithubNode,
     nodeTypes
 }

@@ -8,6 +8,7 @@ import {
     NodeChange,
     EdgeChange,
     Connection,
+    type CoordinateExtent,
     type Edge,
     type Node,
     type NodeMouseHandler,
@@ -20,79 +21,70 @@ import {
 
 import { useCallback, useEffect, useState, useContext } from "react"
 import '@xyflow/react/dist/style.css'; 
-import { whiteDotBg } from "@/static/graph-bg"
-import { desktopNodes, desktopEdges } from "@/components/nodes/home-nodes/home-nodes-config"
+import { DepthBackground } from "./depth-background"
+import { GrowEdge } from "./grow-edge"
+import { desktopNodes, desktopEdges, mobileNodes, mobileEdges } from "@/components/nodes/home-nodes/home-nodes-config"
 import { DebugContext } from '@/components/nodes/home-nodes/debug-context'
 import { saveNodeCoordinates } from "@/app/actions"
 import { FaGithub } from "react-icons/fa"
 import { isOnCanvasEditingAllowed } from "@/static/constant-vals";
+import { MOBILE_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from "@/hooks/use-media-query";
 
-function Flow({ nodeTypes }: { nodeTypes: NodeTypes }) {
+// Phone layout: one column, locked horizontally so vertical swipes don't drift.
+const MOBILE_COLUMN = 327;
+const MOBILE_GUTTER = 24;
+const mobileBottom = Math.max(...mobileNodes.map((n) => n.position.y)) + 400;
+const mobileExtent: CoordinateExtent = [
+  [-MOBILE_GUTTER, -MOBILE_GUTTER],
+  [MOBILE_COLUMN + MOBILE_GUTTER, mobileBottom],
+];
+const mobileZoom = () => Math.min(1.25, window.innerWidth / (MOBILE_COLUMN + MOBILE_GUTTER * 2));
+
+const edgeTypes = { grow: GrowEdge };
+
+const navButtonClass = "relative flex items-center justify-center h-9 first:rounded-l-[11px] last:rounded-r-[11px] text-black hover:bg-black hover:text-white focus-visible:z-10 transition-colors duration-150";
+
+function Flow({ nodeTypes, isMobile }: { nodeTypes: NodeTypes; isMobile: boolean }) {
   const { showCoordinates, setShowCoordinates } = useContext(DebugContext);
-  const { fitView, setCenter } = useReactFlow();
-  const [nodes, setNodes] = useState<Node[]>(desktopNodes)
-  const [edges, setEdges] = useState<Edge[]>(desktopEdges)
+  const { fitView, setCenter, setViewport } = useReactFlow();
+  const prefersReducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  const cameraDuration = prefersReducedMotion ? 0 : 800;
+  const [nodes, setNodes] = useState<Node[]>(isMobile ? mobileNodes : desktopNodes)
+  const [edges, setEdges] = useState<Edge[]>(isMobile ? mobileEdges : desktopEdges)
   const [isSaving, setIsSaving] = useState(false);
 
+  // Phones scroll a column, so "home" is its top; elsewhere it is the whole graph.
+  const showOnMobile = useCallback((y: number) => {
+    const zoom = mobileZoom();
+    setViewport({ x: (window.innerWidth - MOBILE_COLUMN * zoom) / 2, y: (MOBILE_GUTTER - y) * zoom, zoom }, { duration: cameraDuration });
+  }, [setViewport, cameraDuration]);
+
+  const showHome = useCallback(() => {
+    if (isMobile) showOnMobile(0);
+    else fitView({ duration: cameraDuration, padding: 0.08 });
+  }, [isMobile, showOnMobile, fitView, cameraDuration]);
+
   useEffect(() => {
-    setTimeout(() => fitView({ duration: 800, padding: 0.3 }), 100);
-  }, [fitView]);
+    const timer = setTimeout(showHome, 100);
+    return () => clearTimeout(timer);
+  }, [showHome]);
 
   const onNodeClick = useCallback<NodeMouseHandler>((_event, node) => {
+    if (isMobile) return; // cards already fill the screen; a tap shouldn't move the reader
     const x = node.position.x + (node.measured?.width ?? 0) / 2;
     const y = node.position.y + (node.measured?.height ?? 0) / 2;
-    setCenter(x, y, { zoom: 1.2, duration: 800 });
-  }, [setCenter]);
+    setCenter(x, y, { zoom: 1.2, duration: cameraDuration });
+  }, [isMobile, setCenter, cameraDuration]);
 
   const onPaneClick = useCallback(() => {
-    fitView({ duration: 800, padding: 0.3 });
-  }, [fitView]);
-
-  const onStraightenLines = useCallback(() => {
-    setNodes(currentNodes => {
-      const newNodes = [...currentNodes];
-      
-      const getNode = (id: string) => newNodes.find(n => n.id === id);
-      const getCenterX = (n: Node) => n.position.x + (n.measured?.width ?? 0) / 2;
-      const setCenterX = (n: Node, targetX: number) => {
-        n.position.x = targetX - (n.measured?.width ?? 0) / 2;
-      };
-
-      // 1. Make Time pills perfectly horizontal
-      const t3 = getNode('t3');
-      const t1 = getNode('t1');
-      const t2 = getNode('t2');
-      if (t3) {
-        if (t1) t1.position.y = t3.position.y;
-        if (t2) t2.position.y = t3.position.y;
-      }
-
-      // 2. Make GitHub perfectly vertically centered above Intro
-      const intro = getNode('1');
-      const github = getNode('git');
-      if (intro && github) {
-        setCenterX(github, getCenterX(intro));
-      }
-
-      // 3. Make Experiences perfectly vertically centered with Time pills
-      const e3 = getNode('e3');
-      if (t3 && e3) setCenterX(e3, getCenterX(t3));
-
-      const e1 = getNode('e1');
-      if (t1 && e1) setCenterX(e1, getCenterX(t1));
-
-      const e2 = getNode('e2');
-      if (t2 && e2) setCenterX(e2, getCenterX(t2));
-
-      return newNodes;
-    });
-  }, [setNodes]);
+    if (!isMobile) showHome();
+  }, [isMobile, showHome]);
 
   const onSavePositions = useCallback(async () => {
     setIsSaving(true);
     try {
       const positions = nodes.map(n => ({ id: n.id, x: n.position.x, y: n.position.y }));
-      await saveNodeCoordinates(positions, 'desktop');
+      await saveNodeCoordinates(positions, isMobile ? 'mobile' : 'desktop');
       alert('✅ Positions saved to source code!');
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
@@ -100,38 +92,17 @@ function Flow({ nodeTypes }: { nodeTypes: NodeTypes }) {
     } finally {
       setIsSaving(false);
     }
-  }, [nodes]);
+  }, [nodes, isMobile]);
 
   // Focus camera on a specific node by id
   const focusNode = useCallback((id: string) => {
     const node = nodes.find(n => n.id === id);
     if (!node) return;
+    if (isMobile) return showOnMobile(node.position.y - (id === 'git' ? 36 : 0)); // clear the GitHub pill
     const x = node.position.x + (node.measured?.width ?? 300) / 2;
     const y = node.position.y + (node.measured?.height ?? 200) / 2;
-    setCenter(x, y, { zoom: 1.3, duration: 700 });
-  }, [nodes, setCenter]);
-
-  const navSections = [
-    {
-      label: 'Me',
-      items: [{ id: '1', label: 'Intro' }],
-    },
-    {
-      label: 'Social',
-      items: [
-        { id: 'twitter', label: '𝕏 Twitter' },
-        { id: 'git', label: 'GitHub' },
-      ],
-    },
-    {
-      label: 'Experience',
-      items: [
-        { id: 'e3', label: 'Brackets' },
-        { id: 'e1', label: 'Flinque' },
-        { id: 'e2', label: 'Vitrify' },
-      ],
-    },
-  ];
+    setCenter(x, y, { zoom: 1.3, duration: cameraDuration });
+  }, [nodes, isMobile, showOnMobile, setCenter, cameraDuration]);
 
   const onNodesChange = useCallback(
     (changes: NodeChange<Node>[]) =>
@@ -148,7 +119,7 @@ function Flow({ nodeTypes }: { nodeTypes: NodeTypes }) {
   const onConnect = useCallback(
     (params: Connection) =>
       setEdges((edgesSnapshot) =>
-        addEdge({ ...params, animated: true, style: { strokeWidth: 2 } }, edgesSnapshot)
+        addEdge(params, edgesSnapshot)
       ),
     []
   )
@@ -158,35 +129,53 @@ function Flow({ nodeTypes }: { nodeTypes: NodeTypes }) {
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onNodeClick={onNodeClick}
         onPaneClick={onPaneClick}
-        fitView
-        minZoom={0.1}
+        nodesDraggable={isOnCanvasEditingAllowed}
+        nodesConnectable={isOnCanvasEditingAllowed}
+        edgesFocusable={isOnCanvasEditingAllowed}
+        deleteKeyCode={isOnCanvasEditingAllowed ? undefined : null}
+        translateExtent={isMobile ? mobileExtent : undefined}
+        fitView={!isMobile}
+        minZoom={isMobile ? 0.5 : 0.1}
         maxZoom={5}
         fitViewOptions={{
-          padding: 0.3,
-          duration: 800,
+          padding: 0.08,
+          duration: cameraDuration,
         }}
-        style={{ backgroundImage: whiteDotBg }}
         proOptions={{ hideAttribution: true }}
       >
-        <Controls className="bg-white! border-2! border-black! shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]! rounded-none! text-black!" />
+        <DepthBackground />
+        <Controls showFitView={!isMobile} showInteractive={isOnCanvasEditingAllowed} className="float! rounded-xl! overflow-hidden bg-white! text-black!" />
 
         {/* ── Nav Widget — always visible ── */}
         <Panel position="bottom-right" className="mb-6 mr-4">
           <div
-            aria-label={navSections.map((section) => section.label).join(", ")}
-            className="flex items-center gap-px bg-white border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] overflow-hidden"
+            role="navigation"
+            aria-label="Canvas sections"
+            className="flex items-center bg-white float rounded-xl!"
           >
+
+            {isMobile && (
+              <button
+                onClick={showHome}
+                aria-label="Me, back to intro"
+                className={`${navButtonClass} px-3 border-r border-(--hairline) font-mono text-xs font-bold tracking-widest uppercase`}
+              >
+                Me
+              </button>
+            )}
 
             {/* GitHub icon */}
             <button
               onClick={() => focusNode('git')}
               title="GitHub"
-              className="flex items-center justify-center w-9 h-9 text-black hover:bg-black hover:text-white transition-colors duration-150"
+              aria-label="Go to GitHub activity"
+              className={`${navButtonClass} w-9`}
             >
               <FaGithub size={16} />
             </button>
@@ -195,9 +184,10 @@ function Flow({ nodeTypes }: { nodeTypes: NodeTypes }) {
             <button
               onClick={() => focusNode('twitter')}
               title="Twitter / X"
-              className="flex items-center justify-center w-9 h-9 border-l border-stone-200 text-black hover:bg-black hover:text-white transition-colors duration-150"
+              aria-label="Go to Twitter / X"
+              className={`${navButtonClass} w-9 border-l border-(--hairline)`}
             >
-              <svg width="13" height="13" viewBox="0 0 1200 1227" fill="currentColor">
+              <svg width="13" height="13" viewBox="0 0 1200 1227" fill="currentColor" aria-hidden="true">
                 <path d="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.163 519.284ZM569.165 687.828L521.697 619.934L144.011 79.6944H306.615L611.412 515.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.828Z"/>
               </svg>
             </button>
@@ -206,7 +196,8 @@ function Flow({ nodeTypes }: { nodeTypes: NodeTypes }) {
             <button
               onClick={() => focusNode('e3')}
               title="Experience"
-              className="flex items-center justify-center h-9 px-3 border-l-2 border-black font-mono text-[10px] font-bold text-black hover:bg-black hover:text-white transition-colors duration-150 tracking-widest uppercase"
+              aria-label="Go to experience"
+              className={`${navButtonClass} px-3 border-l border-(--hairline) font-mono text-xs font-bold tracking-widest uppercase`}
             >
               Exp
             </button>
@@ -218,7 +209,7 @@ function Flow({ nodeTypes }: { nodeTypes: NodeTypes }) {
         {isOnCanvasEditingAllowed && (
           <Panel position="bottom-left" className="mb-4 ml-20 flex gap-2">
             <button 
-              onClick={onPaneClick}
+              onClick={showHome}
               className="flex items-center gap-2 px-4 py-2 bg-white border-2 border-black font-mono text-xs font-black text-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 hover:-translate-x-0.5 hover:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] transition-all"
             >
               Reset
@@ -233,12 +224,6 @@ function Flow({ nodeTypes }: { nodeTypes: NodeTypes }) {
             </button>
             {showCoordinates && (
               <>
-                <button 
-                  onClick={onStraightenLines}
-                  className="flex items-center gap-2 px-6 py-3 bg-indigo-600 border-2 border-black font-mono text-sm font-black text-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all active:translate-x-1 active:translate-y-1 active:shadow-none"
-                >
-                  Snap & Straighten Lines
-                </button>
                 <button 
                   onClick={onSavePositions}
                   disabled={isSaving}
@@ -256,11 +241,13 @@ function Flow({ nodeTypes }: { nodeTypes: NodeTypes }) {
 
 export default function ReactFlowCanvas({ nodeTypes }: { nodeTypes: NodeTypes }) {
   const [showCoordinates, setShowCoordinates] = useState(false);
-  
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+
   return (
     <DebugContext.Provider value={{ showCoordinates, setShowCoordinates }}>
-      <ReactFlowProvider>
-          <Flow nodeTypes={nodeTypes} />
+      {/* Keyed so crossing the breakpoint starts from that layout's own nodes and viewport. */}
+      <ReactFlowProvider key={isMobile ? "mobile" : "desktop"}>
+          <Flow nodeTypes={nodeTypes} isMobile={isMobile} />
       </ReactFlowProvider>
     </DebugContext.Provider>
   )
