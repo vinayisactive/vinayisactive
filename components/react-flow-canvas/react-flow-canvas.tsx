@@ -18,6 +18,7 @@ import '@xyflow/react/dist/style.css';
 import { DepthBackground } from "./depth-background"
 import { GrowEdge, arrivalDelay } from "./grow-edge"
 import { desktopNodes, desktopEdges, mobileNodes, mobileEdges } from "@/components/nodes/home-nodes/home-nodes-config"
+import { COMPACT_TIMELINE_WIDTH } from "@/components/nodes/home-nodes/github-activity"
 import { DetailSheet } from "@/components/nodes/home-nodes/home-nodes"
 import { FaGithub } from "react-icons/fa"
 import { COMPACT_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from "@/hooks/use-media-query";
@@ -74,9 +75,11 @@ function Flow({ nodeTypes, isCompact }: { nodeTypes: NodeTypes; isCompact: boole
   const focusNode = useCallback((id: string) => {
     const node = nodes.find(n => n.id === id);
     if (!node) return;
-    const x = node.position.x + (node.measured?.width ?? 300) / 2;
+    // On compact screens the activity days hang outside the GitHub node; frame them too.
+    const width = (node.measured?.width ?? 300) + (isCompact && id === 'git' ? COMPACT_TIMELINE_WIDTH : 0);
+    const x = node.position.x + width / 2;
     const y = node.position.y + (node.measured?.height ?? 200) / 2;
-    const zoom = Math.min(isCompact ? 1.1 : 1.3, (window.innerWidth - 48) / (node.measured?.width ?? 300));
+    const zoom = Math.min(isCompact ? 1.1 : 1.3, (window.innerWidth - 48) / width);
     setCenter(x, y, { zoom, duration: cameraDuration });
   }, [nodes, isCompact, setCenter, cameraDuration]);
 
