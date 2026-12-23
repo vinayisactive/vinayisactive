@@ -81,6 +81,21 @@
   from { stroke-dashoffset: 1; opacity: 0; }
   15% { opacity: 1; }
 }
+/* The page builds itself once: each card sharpens into view as its line arrives.
+   Opacity and blur only: moving or scaling would skew where React Flow measures the ports. */
+.react-flow__node > * {
+  animation: appear 500ms ease-out backwards;
+  animation-delay: var(--appear, 0ms);
+}
+@keyframes appear {
+  from { opacity: 0; filter: blur(8px); }
+}
+.live-group {
+  animation: fade 500ms ease-out backwards;
+}
+@keyframes fade {
+  from { opacity: 0; }
+}
 /* The live line: a glow that drifts through slowly and is fully out of view when it loops. */
 .live-light {
   stroke: #34c77b;

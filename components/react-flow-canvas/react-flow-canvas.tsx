@@ -21,7 +21,7 @@ import {
 import { useCallback, useEffect, useState, useContext } from "react"
 import '@xyflow/react/dist/style.css'; 
 import { DepthBackground } from "./depth-background"
-import { GrowEdge } from "./grow-edge"
+import { GrowEdge, arrivalDelay } from "./grow-edge"
 import { desktopNodes, desktopEdges, mobileNodes, mobileEdges } from "@/components/nodes/home-nodes/home-nodes-config"
 import { DetailSheet } from "@/components/nodes/home-nodes/home-nodes"
 import { DebugContext } from '@/components/nodes/home-nodes/debug-context'
@@ -37,12 +37,21 @@ const edgeTypes = { grow: GrowEdge };
 
 const navButtonClass = "relative flex items-center justify-center h-9 first:rounded-l-[11px] last:rounded-r-[11px] text-black hover:bg-black hover:text-white focus-visible:z-10 transition-colors duration-150";
 
+/** Times each card to appear when its line reaches it; the intro, with no line in, comes first. */
+function withArrival(nodes: Node[], edges: Edge[]): Node[] {
+  return nodes.map((node) => {
+    const incoming = edges.find((edge) => edge.target === node.id);
+    const delay = incoming ? arrivalDelay(Number(incoming.data?.step ?? 0)) : 0;
+    return { ...node, style: { ...node.style, "--appear": `${delay}ms` } };
+  });
+}
+
 function Flow({ nodeTypes, isCompact }: { nodeTypes: NodeTypes; isCompact: boolean }) {
   const { showCoordinates, setShowCoordinates } = useContext(DebugContext);
   const { fitView, setCenter } = useReactFlow();
   const prefersReducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const cameraDuration = prefersReducedMotion ? 0 : 800;
-  const [nodes, setNodes] = useState<Node[]>(isCompact ? mobileNodes : desktopNodes)
+  const [nodes, setNodes] = useState<Node[]>(() => isCompact ? withArrival(mobileNodes, mobileEdges) : withArrival(desktopNodes, desktopEdges))
   const [edges, setEdges] = useState<Edge[]>(isCompact ? mobileEdges : desktopEdges)
   const [isSaving, setIsSaving] = useState(false);
   const [openNode, setOpenNode] = useState<Node | null>(null);
