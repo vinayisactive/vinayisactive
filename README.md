@@ -3,9 +3,13 @@ Full-Stack Engineer 🎨 • Systems & Infrastructure Enthusiast
 
 I’m a software engineer working primarily on the backend system, with a strong interest in designing scalable systems, clean data models/schemas, and reliable infrastructure. I enjoy working with legacy systems and re-architecting them for clarity and scale.
 
-Currently, I work as a **Full-Stack Engineer (mostly backend)** at **[Vitrify Software](https://www.vitrifysoftware.com)**, where I led the complete backend rewrite of an existing production system. The platform was migrated from an EJS-based architecture to a modern stack using **Node.js, PostgreSQL, React, and Redis**, introducing better performance, cleaner abstractions, a lot of cron jobs, and several new product features. I’ve also worked on deployment workflows on virtual machines (to maintain single tenancy/isolation), payment integrations, and overall system reliability.
+Currently, I work as an **AI Engineer** at **Brackets**, where I build ERPs and software that help businesses run their operations. A big part of it is integrations, connecting different systems, including other ERPs, and getting data to move cleanly between them. I’ve also worked in the logistics domain, handling third-party telematics data, business logic, and trip visualization, along with some AI workflows and automations.
 
-Previously and alongside this, I built a **full-scale Art Bank Management System** designed to manage end-to-end art bank operations. The system supports multiple IVF clinics, each with dedicated login portals and tailored interfaces, while maintaining centralized control, data consistency, and strict access boundaries.
+Before this, I was a **Full-Stack Engineer (mostly backend)** at **[Vitrify Software](https://www.vitrifysoftware.com)**, where I led the complete backend rewrite of an existing production system. The platform was migrated from an EJS-based architecture to a modern stack using **Node.js, PostgreSQL, React, and Redis**, introducing better performance, cleaner abstractions, a lot of cron jobs, and several new product features. I’ve also worked on deployment workflows on virtual machines (to maintain single tenancy/isolation), payment integrations, and overall system reliability.
+
+There, I also built a **full-scale Art Bank Management System** designed to manage end-to-end art bank operations. The system supports multiple IVF clinics, each with dedicated login portals and tailored interfaces, while maintaining centralized control, data consistency, and strict access boundaries.
+
+I also worked on **Flinque**, an influencer marketing platform, where I built the multi-tenant backend from scratch, along with its data pipelines and payment flows.
 
 I’ve also built internal tools, including a system that bridges **Facebook (Meta) Ads leads** to multiple delivery channels such as email, Excel exports, and Google Drive, designed to be flexible and automation-friendly.
 
