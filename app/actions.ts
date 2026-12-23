@@ -8,8 +8,9 @@ export async function saveNodeCoordinates(
   nodes: { id: string, x: number, y: number }[],
   target: 'desktop' | 'mobile' = 'desktop'
 ) {
-  if (isOnCanvasEditingAllowed) {
-    throw new Error('Saving coordinates to code is only allowed when canvas mode is on.');
+  // Server actions are public endpoints, so this must hold even when the button is hidden.
+  if (!isOnCanvasEditingAllowed || process.env.NODE_ENV === 'production') {
+    throw new Error('Saving coordinates to code is only allowed in development with canvas editing on.');
   }
 
   const configPath = path.join(process.cwd(), 'components', 'nodes', 'home-nodes', 'home-nodes-config.ts');
