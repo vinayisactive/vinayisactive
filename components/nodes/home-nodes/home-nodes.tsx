@@ -8,9 +8,7 @@ import { GitHubCalendar } from "react-github-calendar"
 import { FaGithub } from "react-icons/fa"
 import { useEffect, useId, useRef, useState } from "react"
 import { COMPACT_QUERY, useMediaQuery } from "@/hooks/use-media-query"
-import { useDebug } from "./debug-context"
 
-type IntroductionNodeData = { label: string };
 type ExperienceNodeData = {
   company: string;
   role: string;
@@ -27,21 +25,9 @@ type ProjectNodeData = {
 };
 type GithubNodeData = { username: string };
 
-type IntroductionFlowNode = Node<IntroductionNodeData, "introduction">;
 type ExperienceFlowNode = Node<ExperienceNodeData, "experience">;
 type ProjectFlowNode = Node<ProjectNodeData, "project">;
-type TwitterFlowNode = Node<Record<string, never>, "twitter">;
 type GithubFlowNode = Node<GithubNodeData, "github">;
-
-function CoordinateBadge({ x, y }: { x?: number, y?: number }) {
-  const { showCoordinates } = useDebug();
-  if (!showCoordinates || x === undefined || y === undefined) return null;
-  return (
-    <div className="absolute -top-3 -right-3 bg-black text-white text-[10px] font-mono px-2 py-1 z-[100] shadow-lg pointer-events-none rounded">
-      X: {Math.round(x)} | Y: {Math.round(y)}
-    </div>
-  )
-}
 
 /** An invisible connection point, set just inside the card so lines meet its edge. */
 function Port({ className = "", ...props }: Pick<HandleProps, "id" | "type" | "position" | "className">) {
@@ -64,10 +50,9 @@ function Ports() {
   );
 }
 
-function IntroductionNode({ positionAbsoluteX, positionAbsoluteY }: NodeProps<IntroductionFlowNode>) {
+function IntroductionNode() {
   return (
     <div className="relative">
-      <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
       <div className="relative bg-white float float-lift overflow-hidden flex flex-col w-[580px]">
 
         {/* Content */}
@@ -97,10 +82,9 @@ function IntroductionNode({ positionAbsoluteX, positionAbsoluteY }: NodeProps<In
   )
 }
 
-function ExperienceNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<ExperienceFlowNode>) {
+function ExperienceNode({ data }: NodeProps<ExperienceFlowNode>) {
   return (
     <div className="relative w-[480px] bg-white float float-lift p-6">
-      <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
       <ExperienceContent data={data} />
       <Ports />
     </div>
@@ -140,14 +124,13 @@ function ExperienceContent({ data }: { data: ExperienceNodeData }) {
   )
 }
 
-function ProjectNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<ProjectFlowNode>) {
+function ProjectNode({ data }: NodeProps<ProjectFlowNode>) {
   const [isDescriptionVisible, setIsDescriptionVisible] = useState(false);
   const descriptionId = useId();
   const actionClass = "text-xs font-mono font-bold text-black bg-white px-2.5 py-1 rounded-lg border border-black/15 cursor-pointer hover:bg-black hover:text-white transition-colors duration-150";
 
   return (
     <div className="relative w-60 bg-white float float-lift p-3">
-      <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
       <div id={descriptionId} className="relative w-full h-32 bg-neutral-100 rounded-lg border border-(--hairline) overflow-hidden mb-3">
         {isDescriptionVisible ? (
           <p className="p-2 text-sm leading-snug text-black">{data.description}</p>
@@ -179,12 +162,11 @@ function ProjectNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<P
   )
 }
 
-function TwitterNode({ positionAbsoluteX, positionAbsoluteY }: NodeProps<TwitterFlowNode>) {
+function TwitterNode() {
   const isCompact = useMediaQuery(COMPACT_QUERY);
 
   return (
     <div className={`relative ${isCompact ? "flex w-[170px] justify-center" : ""}`}>
-      <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
       <a
         href="https://x.com/vinayisactive"
         target="_blank"
@@ -204,14 +186,13 @@ function TwitterNode({ positionAbsoluteX, positionAbsoluteY }: NodeProps<Twitter
 
 const COMPACT_CALENDAR_DAYS = 9 * 7;
 
-function GithubNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<GithubFlowNode>) {
+function GithubNode({ data }: NodeProps<GithubFlowNode>) {
   // A full year is ~1000px wide; phones and tablets get the most recent weeks that fit their column.
   const isCompact = useMediaQuery(COMPACT_QUERY);
 
   return (
     // On compact screens the pill sits inside the node, so fitting the view never crops it.
     <div className={`relative ${isCompact ? "pt-9" : ""}`}>
-      <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
 
       {/* Floating GitHub pill label above the card — clickable */}
       <a
@@ -242,10 +223,9 @@ function GithubNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<Gi
 
 /* ── Compact cards (phones and tablets): the headline only, details open in a sheet ── */
 
-function IntroCompactNode({ positionAbsoluteX, positionAbsoluteY }: NodeProps<IntroductionFlowNode>) {
+function IntroCompactNode() {
   return (
     <div className="relative w-[400px] bg-white float p-4">
-      <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
       <div className="flex items-center gap-4">
         <Image src={pfp} alt="Vinay" loading="eager" sizes="96px" className="h-24 w-24 shrink-0 rounded-xl object-cover" />
         <h1 className="font-mono text-lg font-black text-black leading-snug">
@@ -264,12 +244,11 @@ function IntroCompactNode({ positionAbsoluteX, positionAbsoluteY }: NodeProps<In
   )
 }
 
-function JobNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<ExperienceFlowNode>) {
+function JobNode({ data }: NodeProps<ExperienceFlowNode>) {
   const logo = typeof data.media === 'string' ? data.media : data.media?.src;
 
   return (
     <div className="relative w-[190px] bg-white float">
-      <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
       <button type="button" aria-haspopup="dialog" className="flex w-full items-center gap-2 p-2.5 text-left cursor-pointer">
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -293,10 +272,9 @@ function JobNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<Exper
   )
 }
 
-function ProjectCompactNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<ProjectFlowNode>) {
+function ProjectCompactNode({ data }: NodeProps<ProjectFlowNode>) {
   return (
     <div className="relative w-[170px] bg-white float">
-      <CoordinateBadge x={positionAbsoluteX} y={positionAbsoluteY} />
       <button type="button" aria-haspopup="dialog" className="block w-full p-2.5 text-left cursor-pointer">
         <span className="relative mb-2 block h-24 w-full overflow-hidden rounded-lg bg-neutral-100">
           <Image src={data.media} fill sizes="170px" alt="" className="object-cover" />

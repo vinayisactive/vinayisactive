@@ -2,32 +2,24 @@
 
 import {
    ReactFlow,
-    applyEdgeChanges,
-    applyNodeChanges,
-    addEdge,
-    NodeChange,
-    EdgeChange,
-    Connection,
     type Edge,
     type Node,
     type NodeMouseHandler,
     ReactFlowProvider,
     useReactFlow,
+    useNodesState,
     NodeTypes,
     Controls,
     Panel,
 } from "@xyflow/react"
 
-import { useCallback, useEffect, useState, useContext } from "react"
+import { useCallback, useEffect, useState } from "react"
 import '@xyflow/react/dist/style.css'; 
 import { DepthBackground } from "./depth-background"
 import { GrowEdge, arrivalDelay } from "./grow-edge"
 import { desktopNodes, desktopEdges, mobileNodes, mobileEdges } from "@/components/nodes/home-nodes/home-nodes-config"
 import { DetailSheet } from "@/components/nodes/home-nodes/home-nodes"
-import { DebugContext } from '@/components/nodes/home-nodes/debug-context'
-import { saveNodeCoordinates } from "@/app/actions"
 import { FaGithub } from "react-icons/fa"
-import { isOnCanvasEditingAllowed } from "@/static/constant-vals";
 import { COMPACT_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from "@/hooks/use-media-query";
 
 // Phones and tablets: leave room for the nav under the flow.
@@ -47,13 +39,11 @@ function withArrival(nodes: Node[], edges: Edge[]): Node[] {
 }
 
 function Flow({ nodeTypes, isCompact }: { nodeTypes: NodeTypes; isCompact: boolean }) {
-  const { showCoordinates, setShowCoordinates } = useContext(DebugContext);
   const { fitView, setCenter } = useReactFlow();
   const prefersReducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const cameraDuration = prefersReducedMotion ? 0 : 800;
-  const [nodes, setNodes] = useState<Node[]>(() => isCompact ? withArrival(mobileNodes, mobileEdges) : withArrival(desktopNodes, desktopEdges))
-  const [edges, setEdges] = useState<Edge[]>(isCompact ? mobileEdges : desktopEdges)
-  const [isSaving, setIsSaving] = useState(false);
+  const [nodes, , onNodesChange] = useNodesState<Node>(isCompact ? withArrival(mobileNodes, mobileEdges) : withArrival(desktopNodes, desktopEdges))
+  const edges = isCompact ? mobileEdges : desktopEdges;
   const [openNode, setOpenNode] = useState<Node | null>(null);
 
   const showHome = useCallback(() => {
@@ -79,20 +69,6 @@ function Flow({ nodeTypes, isCompact }: { nodeTypes: NodeTypes; isCompact: boole
     if (!isCompact) showHome();
   }, [isCompact, showHome]);
 
-  const onSavePositions = useCallback(async () => {
-    setIsSaving(true);
-    try {
-      const positions = nodes.map(n => ({ id: n.id, x: n.position.x, y: n.position.y }));
-      await saveNodeCoordinates(positions, isCompact ? 'mobile' : 'desktop');
-      alert('✅ Positions saved to source code!');
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
-      alert('Failed to save: ' + message);
-    } finally {
-      setIsSaving(false);
-    }
-  }, [nodes, isCompact]);
-
   // Focus camera on a specific node by id
   const focusNode = useCallback((id: string) => {
     const node = nodes.find(n => n.id === id);
@@ -102,26 +78,6 @@ function Flow({ nodeTypes, isCompact }: { nodeTypes: NodeTypes; isCompact: boole
     setCenter(x, y, { zoom: isCompact ? 1.1 : 1.3, duration: cameraDuration });
   }, [nodes, isCompact, setCenter, cameraDuration]);
 
-  const onNodesChange = useCallback(
-    (changes: NodeChange<Node>[]) =>
-      setNodes((nodesSnapshot) => applyNodeChanges(changes, nodesSnapshot)),
-    []
-  )
-
-  const onEdgesChange = useCallback(
-    (changes: EdgeChange<Edge>[]) =>
-      setEdges((edgesSnapshot) => applyEdgeChanges(changes, edgesSnapshot)),
-    []
-  )
-
-  const onConnect = useCallback(
-    (params: Connection) =>
-      setEdges((edgesSnapshot) =>
-        addEdge(params, edgesSnapshot)
-      ),
-    []
-  )
-
   return (
       <ReactFlow
         nodes={nodes}
@@ -129,14 +85,12 @@ function Flow({ nodeTypes, isCompact }: { nodeTypes: NodeTypes; isCompact: boole
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
         onNodeClick={onNodeClick}
         onPaneClick={onPaneClick}
-        nodesDraggable={isOnCanvasEditingAllowed}
-        nodesConnectable={isOnCanvasEditingAllowed}
-        edgesFocusable={isOnCanvasEditingAllowed}
-        deleteKeyCode={isOnCanvasEditingAllowed ? undefined : null}
+        nodesDraggable={false}
+        nodesConnectable={false}
+        edgesFocusable={false}
+        deleteKeyCode={null}
         fitView={!isCompact}
         minZoom={isCompact ? 0.4 : 0.1}
         maxZoom={5}
@@ -148,7 +102,7 @@ function Flow({ nodeTypes, isCompact }: { nodeTypes: NodeTypes; isCompact: boole
       >
         <DepthBackground />
         {/* Touch screens pinch to zoom. */}
-        {!isCompact && <Controls showInteractive={isOnCanvasEditingAllowed} className="float! rounded-xl! overflow-hidden bg-white! text-black!" />}
+        {!isCompact && <Controls showInteractive={false} className="float! rounded-xl! overflow-hidden bg-white! text-black!" />}
 
         {/* ── Nav Widget — always visible ── */}
         <Panel position="bottom-right" className="mb-6 mr-4">
@@ -204,50 +158,18 @@ function Flow({ nodeTypes, isCompact }: { nodeTypes: NodeTypes; isCompact: boole
         </Panel>
 
 
-        {isOnCanvasEditingAllowed && (
-          <Panel position="bottom-left" className="mb-4 ml-20 flex gap-2">
-            <button 
-              onClick={showHome}
-              className="flex items-center gap-2 px-4 py-2 bg-white border-2 border-black font-mono text-xs font-black text-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 hover:-translate-x-0.5 hover:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] transition-all"
-            >
-              Reset
-            </button>
-            <button 
-              onClick={() => setShowCoordinates(!showCoordinates)}
-              className={`flex items-center gap-2 px-4 py-2 border-2 border-black font-mono text-xs font-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 hover:-translate-x-0.5 transition-all ${
-                showCoordinates ? 'bg-black text-white' : 'bg-white text-black'
-              }`}
-            >
-              {showCoordinates ? 'Hide XY' : 'Show XY'}
-            </button>
-            {showCoordinates && (
-              <>
-                <button 
-                  onClick={onSavePositions}
-                  disabled={isSaving}
-                  className="flex items-center gap-2 px-6 py-3 bg-red-600 border-2 border-black font-mono text-sm font-black text-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all active:translate-x-1 active:translate-y-1 active:shadow-none disabled:opacity-50"
-                >
-                  {isSaving ? 'Saving to Code...' : 'Save Exact Positions to Code'}
-                </button>
-              </>
-            )}
-          </Panel>
-        )}
         {openNode && <DetailSheet node={openNode} onClose={() => setOpenNode(null)} />}
       </ReactFlow>
   )
 }
 
 export default function ReactFlowCanvas({ nodeTypes }: { nodeTypes: NodeTypes }) {
-  const [showCoordinates, setShowCoordinates] = useState(false);
   const isCompact = useMediaQuery(COMPACT_QUERY);
 
   return (
-    <DebugContext.Provider value={{ showCoordinates, setShowCoordinates }}>
-      {/* Keyed so crossing the breakpoint starts from that layout's own nodes and viewport. */}
-      <ReactFlowProvider key={isCompact ? "compact" : "desktop"}>
-          <Flow nodeTypes={nodeTypes} isCompact={isCompact} />
-      </ReactFlowProvider>
-    </DebugContext.Provider>
+    // Keyed so crossing the breakpoint starts from that layout's own nodes and viewport.
+    <ReactFlowProvider key={isCompact ? "compact" : "desktop"}>
+      <Flow nodeTypes={nodeTypes} isCompact={isCompact} />
+    </ReactFlowProvider>
   )
 }

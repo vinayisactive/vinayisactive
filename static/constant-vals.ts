@@ -1,1 +1,0 @@
-export const isOnCanvasEditingAllowed = false 
