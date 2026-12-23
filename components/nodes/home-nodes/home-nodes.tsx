@@ -51,6 +51,16 @@ function Ports() {
   );
 }
 
+const EMAIL = "vinayisactive@gmail.com";
+
+function EmailLink() {
+  return (
+    <a href={`mailto:${EMAIL}`} onClick={(event) => event.stopPropagation()} className="nodrag nopan inline-block w-fit rounded-full border border-black/10 bg-neutral-100 px-3 py-1.5 font-mono text-xs font-bold text-black transition-colors duration-150 hover:bg-neutral-200">
+      {EMAIL}
+    </a>
+  )
+}
+
 function IntroductionNode() {
   return (
     <div className="relative">
@@ -67,6 +77,7 @@ function IntroductionNode() {
             <p className="font-mono text-sm text-gray-500 leading-relaxed">
               I build scalable backends, obsess over clean data models, and re-architect legacy systems for clarity and scale. When I&apos;m not shipping code, I&apos;m collecting keycaps and reading about databases. Based in India.
             </p>
+            <EmailLink />
           </div>
 
           {/* Right: photo 30% */}
@@ -243,6 +254,7 @@ function IntroCompactNode() {
       <p className="mt-3 font-mono text-sm text-gray-600 leading-relaxed">
         I build scalable backends, obsess over clean data models, and re-architect legacy systems for clarity and scale. When I&apos;m not shipping code, I&apos;m collecting keycaps and reading about databases. Based in India.
       </p>
+      <p className="mt-2"><EmailLink /></p>
       {/* Set off the column centres of home-nodes-config.ts, so these lines come out wavy. */}
       <Port id="x" type="source" position={Position.Top} className="left-[140px]!" />
       <Port id="github" type="source" position={Position.Top} className="left-[260px]!" />
