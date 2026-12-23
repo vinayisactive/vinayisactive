@@ -207,7 +207,7 @@ function GithubNode({ data }: NodeProps<GithubFlowNode>) {
         <FaGithub size={13} />
         <span>GitHub</span>
       </a>
-      <div className={`relative bg-white float float-lift ${isCompact ? "w-[170px] p-3" : "w-fit p-6"}`}>
+      <div className={`relative shrink-0 bg-white float float-lift ${isCompact ? "w-[170px] p-3" : "w-fit p-6"}`}>
         <GitHubCalendar
            username={data.username}
            transformData={isCompact ? (days) => days.slice(-COMPACT_CALENDAR_DAYS) : undefined}
@@ -224,8 +224,7 @@ function GithubNode({ data }: NodeProps<GithubFlowNode>) {
         />
         <Ports />
       </div>
-      {/* Desktop only for now: compact screens have no room beside the card. */}
-      {!isCompact && <ActivityTimeline days={activeDays} onHover={setHoveredDate} />}
+      <ActivityTimeline days={activeDays} onHover={setHoveredDate} compact={isCompact} />
     </div>
   )
 }
